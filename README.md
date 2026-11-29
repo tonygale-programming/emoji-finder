@@ -14,12 +14,13 @@ Find any emoji by name or keyword and copy it with one click. No more googling "
 
 - Search all 1,906 emoji (up to Emoji 16) by name, keyword or GitHub-style shortcode
 - **Enter** copies the selected emoji; arrow keys move through the results; **Esc** clears the search
+- **Shortcuts** button (or press **?**) lists every keyboard shortcut
+- Light/dark switch in the header; a first visit follows your system setting
 - **Collect several**: Shift+click or Shift+Enter adds emoji to a tray, then **Copy all**
 - Skin tone picker that applies to every emoji that has skin tones, and is remembered
 - **Recently copied** row, so the emoji you use most are always at the top
 - Browse by category: Smileys, People, Animals & nature, Food & drink, Travel, Activities, Objects, Symbols, Flags
 - Shows each emoji's name, shortcode and Unicode code points
-- Light and dark themes follow your system setting
 - Works on phones too
 
 ## Privacy
