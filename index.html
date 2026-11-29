@@ -6,6 +6,10 @@
 <meta name="description" content="Search every emoji by name or keyword and copy it with one click.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔎</text></svg>">
 <style>body{margin:0}</style>
+<script>
+  // Apply a saved Light or Dark choice before the page draws, so it never flashes the wrong colours.
+  try { const t = localStorage.getItem("ef.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+</script>
 <title>Emoji Finder</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,8 +58,23 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* ---------- header ---------- */
 .top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 6; background: var(--bg); }
 .top .wrap { padding-block: 20px 10px; display: flex; flex-direction: column; gap: 14px; }
-.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: -0.02em; line-height: 1; }
+/* Brand and key hints on the left, links and the theme button on the right (same layout as Curly Brace) */
+.headrow { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; min-width: 0; }
+.headgap { flex: 1; }
+.links { display: flex; align-items: center; gap: 4px; }
+.ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 14px 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: 500 13px/1 var(--body); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.ghost:hover { background: var(--surface); color: var(--ink); }
+.ghost.icon-only { width: 34px; padding: 0; }
+.icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+/* The theme button shows where a press leads: a moon while light, a sun while dark */
+.theme-button .when-dark, :root[data-theme="dark"] .theme-button .when-light { display: none; }
+:root[data-theme="dark"] .theme-button .when-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-button .when-light { display: none; }
+  :root:not([data-theme="light"]) .theme-button .when-dark { display: block; }
+}
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 26px; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
 h1 span { font-family: var(--emoji); font-size: 22px; margin-left: 2px; }
 .keys { margin: 0; color: var(--muted); font-size: 12.5px; display: flex; gap: 14px; flex-wrap: wrap; }
 kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--surface); color: var(--ink); }
@@ -82,7 +101,7 @@ kbd { font-family: var(--mono); font-size: 11px; padding: 1px 5px; border: 1px s
 .cats button:hover { border-color: var(--muted); }
 .cats button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 
-button:focus-visible, .tile.kbd { outline: 2px solid var(--ink); outline-offset: 2px; }
+button:focus-visible, a:focus-visible, .tile.kbd { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* ---------- results ---------- */
 main .wrap { padding-block: 6px calc(var(--bar-h) + 28px); }
@@ -123,6 +142,11 @@ main .wrap { padding-block: 6px calc(var(--bar-h) + 28px); }
 .toast i { font: normal 20px/1 var(--emoji); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* Header links keep their icon and drop their label */
+@media (max-width: 860px) {
+  .ghost { width: 34px; padding: 0; }
+  .ghost > span { display: none; }
+}
 @media (max-width: 560px) {
   .keys { display: none; }
   .tones button { width: 34px; }
@@ -142,9 +166,17 @@ main .wrap { padding-block: 6px calc(var(--bar-h) + 28px); }
 
 <header class="top" id="top">
   <div class="wrap">
-    <div class="brand">
-      <h1>Emoji Finder <span aria-hidden="true">🔎</span></h1>
-      <p class="keys"><span>Type to search</span><span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move</span><span><kbd>↵</kbd> copy</span><span><kbd>esc</kbd> clear</span></p>
+    <!-- Icons are Lucide (https://lucide.dev, ISC license) -->
+    <div class="headrow">
+      <div class="brand">
+        <h1>Emoji Finder <span aria-hidden="true">🔎</span></h1>
+        <p class="keys"><span>Type to search</span><span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move</span><span><kbd>↵</kbd> copy</span><span><kbd>esc</kbd> clear</span></p>
+      </div>
+      <span class="headgap"></span>
+      <nav class="links" aria-label="About">
+        <a class="ghost" href="https://github.com/tonygale-programming/emoji-finder" target="_blank" rel="noopener" title="Source code on GitHub"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg><span>GitHub</span></a>
+        <button type="button" class="ghost icon-only theme-button" id="themeBtn" aria-label="Switch between light and dark" title="Switch between light and dark"><svg class="icon when-light" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg><svg class="icon when-dark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
+      </nav>
     </div>
     <div class="searchrow">
       <label class="search" for="q">
@@ -419,6 +451,14 @@ $("trayCopy").addEventListener("click", () => {
 });
 $("trayClear").addEventListener("click", () => { tray = ""; updateTray(); });
 
+/* theme: a first visit follows the system; the button switches to the other theme and remembers it */
+$("themeBtn").addEventListener("click", () => {
+  const cur = document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("ef.theme", next); } catch {}
+});
+
 /* keyboard: arrows move through the grid, Enter copies, Esc clears */
 function move(key) {
   if (!tiles.length) return;
@@ -444,8 +484,11 @@ document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key;
   if (k.startsWith("Arrow")) { e.preventDefault(); move(k); return; }
+  // A focused link or button (other than an emoji tile) handles Enter and Space itself
+  const ownKeys = document.activeElement?.matches?.("a, button:not(.tile)");
+  if (k === " " && ownKeys) return;
   if (k === "Enter") {
-    if (document.activeElement && document.activeElement !== q && document.activeElement.tagName === "BUTTON" && !document.activeElement.classList.contains("tile")) return;
+    if (ownKeys) return;
     const it = selIdx >= 0 ? items[+tiles[selIdx].dataset.k] : null;
     if (!it) return;
     e.preventDefault();
