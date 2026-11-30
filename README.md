@@ -33,9 +33,11 @@ On a Mac, **Control + Command + Space** opens the system emoji picker in any tex
 
 ## Development
 
-It's a single static file, `index.html`, with no build step. Open it in a browser to run it locally.
+It's one static page, `index.html`, plus its fonts in `fonts/`, with no build step. Open it in a browser to run it locally.
 
 The emoji names and keywords come from [Emojibase](https://emojibase.dev/) (`emojibase-data` 16.0.3, MIT), which is built on Unicode CLDR data.
+
+The fonts are [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), [Inter](https://github.com/rsms/inter) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), served from this site under the SIL Open Font License (see `fonts/OFL-*.txt`), so the page makes no requests to Google or any other server.
 
 ## License
 
