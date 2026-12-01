@@ -261,6 +261,7 @@ main .wrap { padding-block: 6px calc(var(--bar-h) + 28px); }
   </dl>
   <h3>Pick and copy</h3>
   <dl class="shortcut-list">
+    <dt>Go from your search into the emoji</dt><dd><kbd>↓</kbd></dd>
     <dt>Move through the emoji</dt><dd><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dd>
     <dt>Copy the selected emoji</dt><dd><kbd>↵</kbd></dd>
     <dt>Collect several, then Copy all</dt><dd><kbd>⇧</kbd><kbd>↵</kbd><span class="shortcut-or">or</span><kbd>⇧</kbd> click</dd>
@@ -316,6 +317,10 @@ const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&
 const glyph = it => (tone && it.skins ? it.skins[tone - 1] : it.ch);
 const codepoints = s => [...s].map(c => "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")).join(" ");
 const finePointer = matchMedia("(pointer: fine)").matches;
+// Key names follow the platform: ⌘ on Apple devices, Ctrl elsewhere
+const isApple = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const MOD = isApple ? "⌘" : "Ctrl";
+const modKey = k => isApple ? MOD + k : MOD + "+" + k; // "⌘C" or "Ctrl+C"
 
 /* ---------- search ---------- */
 function search(raw) {
@@ -399,7 +404,7 @@ function showDetail(it) {
   $("copyBtn").disabled = !it;
   if (!it) {
     $("big").textContent = "👆";
-    $("info").innerHTML = `<div class="hintline">Click any emoji to copy it, then paste with <kbd>⌘</kbd><kbd>V</kbd>.</div>`;
+    $("info").innerHTML = `<div class="hintline">Click any emoji to copy it, then paste with <kbd>${MOD}</kbd><kbd>V</kbd>.</div>`;
     return;
   }
   const g = glyph(it);
@@ -440,7 +445,7 @@ function copyItem(it, tileEl) {
   const g = glyph(it);
   copyText(g).then(ok => {
     if (ok) { toast(g, `Copied ${it.name}`); remember(it); }
-    else toast("", "Your browser blocked copying. Select the emoji in the bar below and press ⌘C.");
+    else toast("", `Your browser blocked copying. Select the emoji in the bar below and press ${modKey("C")}.`);
   });
   if (tileEl) { tileEl.classList.remove("pop"); void tileEl.offsetWidth; tileEl.classList.add("pop"); }
 }
@@ -479,12 +484,15 @@ $("cats").addEventListener("click", e => {
   if (finePointer) q.focus({ preventScroll: true });
 });
 
+let inGrid = false; // true once the arrow keys are moving through the results instead of the search text
 q.addEventListener("input", () => {
+  inGrid = false;
   query = q.value;
   $("clear").hidden = !query;
   render(false);
   window.scrollTo({ top: 0 });
 });
+q.addEventListener("pointerdown", () => { inGrid = false; }); // clicking into the text goes back to editing it
 $("clear").addEventListener("click", () => { q.value = ""; q.dispatchEvent(new Event("input")); q.focus(); });
 
 results.addEventListener("click", e => {
@@ -505,7 +513,7 @@ $("copyBtn").addEventListener("click", () => {
 });
 $("trayCopy").addEventListener("click", () => {
   const n = $("trayCopy").textContent.match(/\d+/)?.[0] ?? "";
-  copyText(tray).then(ok => toast(ok ? tray.slice(0, 16) : "", ok ? `Copied ${n} emoji` : "Your browser blocked copying. Select them above and press ⌘C."));
+  copyText(tray).then(ok => toast(ok ? tray.slice(0, 16) : "", ok ? `Copied ${n} emoji` : `Your browser blocked copying. Select them above and press ${modKey("C")}.`));
 });
 $("trayClear").addEventListener("click", () => { tray = ""; updateTray(); });
 
@@ -529,7 +537,7 @@ labelThemeButton();
 
 /* shortcuts window: opens from its button or with ?, closes with Close, Esc or a click on the dimmed area */
 const shortcutsDialog = $("shortcutsDialog");
-if (!/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
+if (!isApple) {
   shortcutsDialog.querySelectorAll("kbd").forEach(k => { k.textContent = { "⇧": "Shift", "↵": "Enter" }[k.textContent] ?? k.textContent; });
 }
 $("shortcutsBtn").addEventListener("click", () => shortcutsDialog.showModal());
@@ -562,11 +570,22 @@ function move(key) {
 
 document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  // Keys pressed while a Chinese, Japanese or Korean input method is composing belong to it
+  // (Safari reports the confirming Enter with keyCode 229 instead of isComposing)
+  if (e.isComposing || e.keyCode === 229) return;
   if (shortcutsDialog.open) return; // the dialog handles its own keys (Esc closes it)
   const k = e.key;
   // ? opens the shortcuts, unless it is being typed into a search
   if (k === "?" && !q.value) { e.preventDefault(); shortcutsDialog.showModal(); return; }
-  if (k.startsWith("Arrow")) { e.preventDefault(); move(k); return; }
+  if (k.startsWith("Arrow")) {
+    // While you edit a search, Left/Right move the text cursor. Down goes into the results
+    // (first press just marks the highlighted emoji), and then every arrow moves through the grid.
+    if (document.activeElement === q && q.value && !inGrid) {
+      if (k === "ArrowLeft" || k === "ArrowRight") return;
+      if (k === "ArrowDown" && selIdx >= 0) { e.preventDefault(); inGrid = true; setSel(selIdx, true, true); return; }
+    }
+    e.preventDefault(); inGrid = true; move(k); return;
+  }
   // A focused link or button (other than an emoji tile) handles Enter and Space itself
   const ownKeys = document.activeElement?.matches?.("a, button:not(.tile)");
   if (k === " " && ownKeys) return;
