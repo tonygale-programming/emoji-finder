@@ -509,13 +509,23 @@ $("trayCopy").addEventListener("click", () => {
 });
 $("trayClear").addEventListener("click", () => { tray = ""; updateTray(); });
 
-/* theme: a first visit follows the system; the button switches to the other theme and remembers it */
-$("themeBtn").addEventListener("click", () => {
-  const cur = document.documentElement.dataset.theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  const next = cur === "dark" ? "light" : "dark";
+/* theme: a first visit follows the system; the button switches to the other theme and remembers it.
+   Its label names where a press leads ("Switch to dark theme"), so screen readers can tell which theme is on. */
+const themeBtn = $("themeBtn"), darkQuery = matchMedia("(prefers-color-scheme: dark)");
+const currentTheme = () => document.documentElement.dataset.theme ?? (darkQuery.matches ? "dark" : "light");
+function labelThemeButton() {
+  const label = currentTheme() === "dark" ? "Switch to light theme" : "Switch to dark theme";
+  themeBtn.setAttribute("aria-label", label);
+  themeBtn.title = label;
+}
+themeBtn.addEventListener("click", () => {
+  const next = currentTheme() === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem("ef.theme", next); } catch {}
+  labelThemeButton();
 });
+darkQuery.addEventListener("change", labelThemeButton); // the system theme changed while nothing is saved
+labelThemeButton();
 
 /* shortcuts window: opens from its button or with ?, closes with Close, Esc or a click on the dimmed area */
 const shortcutsDialog = $("shortcutsDialog");
