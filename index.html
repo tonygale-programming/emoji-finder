@@ -11,8 +11,15 @@
   try { const t = localStorage.getItem("ef.theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
 </script>
 <title>Emoji Finder</title>
-<link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/bricolage-grotesque-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>
+  // Preload the two fonts every page draws. Not from file://: Chrome blocks those preloads (CORS, origin null)
+  // and logs errors, while the @font-face loads below still work there without them.
+  if (location.protocol !== "file:") for (const f of ["inter-latin", "bricolage-grotesque-700-latin"]) {
+    const l = document.createElement("link");
+    l.rel = "preload"; l.as = "font"; l.type = "font/woff2"; l.crossOrigin = "anonymous"; l.href = `fonts/${f}.woff2`;
+    document.head.append(l);
+  }
+</script>
 <style>
 /* Fonts are served from this site (fonts/, SIL Open Font License), so no request goes to Google or anyone else.
    Each family has a Latin file and a Latin Extended file; the browser downloads the second only when a name needs it. */
